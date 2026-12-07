@@ -1,9 +1,9 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.powerassert.gradle.PowerAssertCompilationFilter
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.androidLibrary)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.power.assert)
     alias(libs.plugins.compose.compiler)
     id("android.places.compose.PublishingConventionPlugin")
@@ -18,7 +18,7 @@ powerAssert {
         "kotlin.test.assertNull",
         "kotlin.test.assertNotNull",
     )
-    includedSourceSets = listOf("debugUnitTest", "releaseUnitTest", "debugAndroidTest")
+    compilationFilter = PowerAssertCompilationFilter.TESTS
 }
 
 android {
@@ -144,7 +144,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.ui.tooling)
 
-    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.mockk)
 
