@@ -1,8 +1,8 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.powerassert.gradle.PowerAssertCompilationFilter
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.power.assert)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
@@ -19,7 +19,7 @@ powerAssert {
         "kotlin.test.assertNull",
         "kotlin.test.assertNotNull",
     )
-    includedSourceSets = listOf("debugUnitTest", "releaseUnitTest", "debugAndroidTest")
+    compilationFilter = PowerAssertCompilationFilter.TESTS
 }
 
 hilt {
@@ -132,7 +132,7 @@ dependencies {
     implementation(libs.maps.compose.widgets)
     implementation(libs.android.maps.utils)
 
-    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlin.test.junit)
 }
 
 secrets {
