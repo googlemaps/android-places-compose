@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0](https://github.com/googlemaps/android-places-compose/compare/v0.3.0...v1.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** Upgrades android-maps-utils to 8.0.0 and Compose BOM to 2026.12.00 (Compose 1.13), requiring consumers to compile against Android 37.1 and use AGP 9.1.0 or later.
+
+### Features
+
+* **deps:** prepare 1.0.0 release (revert unpublished 0.4.0) ([#176](https://github.com/googlemaps/android-places-compose/issues/176)) ([8b2588c](https://github.com/googlemaps/android-places-compose/commit/8b2588cbd604d396385eaf7f8281d8f817a3743d))
+* **deps:** update to Compose BOM 2026.11.01 (Compose 1.13), which requires apps to compile against Android 37.1 and use AGP 9.1.0 or later ([72e9d48](https://github.com/googlemaps/android-places-compose/commit/72e9d480dc10cd4ab1a72cc30c6dac3545c60e61))
+
 ## [0.3.0](https://github.com/googlemaps/android-places-compose/compare/v0.2.1...v0.3.0) (2026-09-14)
 
 
