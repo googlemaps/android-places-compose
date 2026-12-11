@@ -26,6 +26,9 @@ on:
         description: 'Mock Issue Body'
         default: 'This is a test issue description.'
 
+permissions:
+  contents: read
+
 jobs:
   triage:
     runs-on: ubuntu-latest
@@ -34,10 +37,10 @@ jobs:
       contents: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.x'
 
@@ -49,17 +52,18 @@ jobs:
           ISSUE_TITLE: ${{ github.event.issue.title || github.event.inputs.title }}
           ISSUE_BODY: ${{ github.event.issue.body || github.event.inputs.body }}
         run: |
-          labels=$(python .github/scripts/triage_issue.py)
-          echo "labels=$labels" >> $GITHUB_OUTPUT
+          labels=$(python .github/scripts/triage_issue.py | tr -d '\n')
+          echo "labels=$labels" >> "$GITHUB_OUTPUT"
 
       - name: Apply Labels
         if: steps.run_script.outputs.labels != '' && (github.event.issue.number)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
+          LABELS: ${{ steps.run_script.outputs.labels }}
         run: |
           # Convert comma-separated labels to gh command arguments
-          IFS=',' read -ra ADDR <<< "${{ steps.run_script.outputs.labels }}"
+          IFS=',' read -ra ADDR <<< "$LABELS"
           for i in "${ADDR[@]}"; do
             # Trim whitespace
             label=$(echo "$i" | xargs)
