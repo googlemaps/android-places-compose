@@ -40,11 +40,20 @@ inline fun buildUrl(baseUrl: String, block: Uri.Builder.() -> Unit): String {
 }
 
 /**
- * A repository class that handles fetching address descriptors.
+ * A repository interface for reverse-geocoding coordinates and fetching address descriptors.
+ */
+interface GeocoderRepository {
+    val nearbyObjects: StateFlow<List<NearbyObject>>
+    suspend fun reverseGeocode(latLng: LatLng, includeAddressDescriptors: Boolean = true): ReverseGeocodingResponse?
+}
+
+/**
+ * Default [GeocoderRepository] backed by Volley HTTP requests to the Geocoding API.
  *
  * @param context The application context.
  */
-class GeocoderRepository(private val context: Context, private val apiKeyProvider: ApiKeyProvider) {
+class DefaultGeocoderRepository(private val context: Context, private val apiKeyProvider: ApiKeyProvider) :
+    GeocoderRepository {
     private val requestQueue by lazy { Volley.newRequestQueue(context.applicationContext) }
 
     private val gson: Gson = GsonBuilder()
@@ -52,7 +61,7 @@ class GeocoderRepository(private val context: Context, private val apiKeyProvide
         .create()
 
     private val _nearbyObjects = MutableStateFlow<List<NearbyObject>>(emptyList())
-    val nearbyObjects: StateFlow<List<NearbyObject>> = _nearbyObjects.asStateFlow()
+    override val nearbyObjects: StateFlow<List<NearbyObject>> = _nearbyObjects.asStateFlow()
 
     private fun buildRequestUrl(latLng: LatLng, includeAddressDescriptors: Boolean = true): String =
         buildUrl(BASE_URL) {
@@ -63,7 +72,10 @@ class GeocoderRepository(private val context: Context, private val apiKeyProvide
             }
         }
 
-    suspend fun reverseGeocode(latLng: LatLng, includeAddressDescriptors: Boolean = true): ReverseGeocodingResponse? {
+    override suspend fun reverseGeocode(
+        latLng: LatLng,
+        includeAddressDescriptors: Boolean,
+    ): ReverseGeocodingResponse? {
         val url = buildRequestUrl(latLng, includeAddressDescriptors)
 
         return try {

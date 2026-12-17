@@ -24,6 +24,10 @@ import com.google.android.libraries.places.compose.autocomplete.repositories.Aut
 import com.google.android.libraries.places.compose.demo.PlacesComposeDemoApplication
 import com.google.android.libraries.places.compose.demo.data.repositories.ApiKeyProvider
 import com.google.android.libraries.places.compose.demo.data.repositories.CountriesRepository
+import com.google.android.libraries.places.compose.demo.data.repositories.DefaultApiKeyProvider
+import com.google.android.libraries.places.compose.demo.data.repositories.DefaultGeocoderRepository
+import com.google.android.libraries.places.compose.demo.data.repositories.DefaultMergedLocationRepository
+import com.google.android.libraries.places.compose.demo.data.repositories.DefaultPlaceRepository
 import com.google.android.libraries.places.compose.demo.data.repositories.GeocoderRepository
 import com.google.android.libraries.places.compose.demo.data.repositories.LocationRepository
 import com.google.android.libraries.places.compose.demo.data.repositories.MergedLocationRepository
@@ -33,7 +37,10 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
 
 /** AppModule provides dependencies for the application. */
@@ -58,12 +65,12 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providesPlaceRepository(placesClient: PlacesClient): PlaceRepository = PlaceRepository(placesClient)
+    fun providesPlaceRepository(placesClient: PlacesClient): PlaceRepository = DefaultPlaceRepository(placesClient)
 
     @Provides
     @Singleton
     fun provideGeocoderRepository(application: Application, apiKeyProvider: ApiKeyProvider): GeocoderRepository =
-        GeocoderRepository(application.applicationContext, apiKeyProvider)
+        DefaultGeocoderRepository(application.applicationContext, apiKeyProvider)
 
     @Provides
     @Singleton
@@ -75,12 +82,14 @@ object AppModule {
     @Singleton
     fun provideLocationRepository(application: Application): LocationRepository = LocationRepository(
         application.applicationContext,
-        (application as PlacesComposeDemoApplication).applicationScope,
+        (application as? PlacesComposeDemoApplication)?.applicationScope
+            ?: CoroutineScope(SupervisorJob() + Dispatchers.Default),
     )
 
     @Provides
     @Singleton
-    fun provideApiKeyProvider(application: Application): ApiKeyProvider = ApiKeyProvider(application.applicationContext)
+    fun provideApiKeyProvider(application: Application): ApiKeyProvider =
+        DefaultApiKeyProvider(application.applicationContext)
 
     @Provides
     @Singleton
@@ -102,8 +111,9 @@ object AppModule {
         application: Application,
         locationRepository: LocationRepository,
         mockLocationRepository: MockLocationRepository,
-    ): MergedLocationRepository = MergedLocationRepository(
-        scope = (application as PlacesComposeDemoApplication).applicationScope,
+    ): MergedLocationRepository = DefaultMergedLocationRepository(
+        scope = (application as? PlacesComposeDemoApplication)?.applicationScope
+            ?: CoroutineScope(SupervisorJob() + Dispatchers.Default),
         locationRepository = locationRepository,
         mockLocationRepository = mockLocationRepository,
     )

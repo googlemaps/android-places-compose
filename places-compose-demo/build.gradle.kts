@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.powerassert.gradle.PowerAssertCompilationFilter
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -18,6 +19,9 @@ powerAssert {
         "kotlin.test.assertEquals",
         "kotlin.test.assertNull",
         "kotlin.test.assertNotNull",
+        "com.google.maps.android.robolectric.powerassert.assertGeo",
+        "com.google.maps.android.robolectric.powerassert.assertMap",
+        "com.google.maps.android.robolectric.powerassert.assertMarker",
     )
     compilationFilter = PowerAssertCompilationFilter.TESTS
 }
@@ -45,9 +49,26 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.google.android.libraries.places.compose.demo.HiltTestRunner"
+        val secretsFile = rootProject.file("secrets.properties")
+        if (secretsFile.exists()) {
+            val props = Properties().apply {
+                secretsFile.inputStream().use { load(it) }
+            }
+            val geminiKey = props.getProperty("GEMINI_API_KEY")
+            if (!geminiKey.isNullOrBlank() && geminiKey != "YOUR_GEMINI_API_KEY") {
+                testInstrumentationRunnerArguments["GEMINI_API_KEY"] = geminiKey
+            }
+        }
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
         }
     }
 
@@ -133,6 +154,23 @@ dependencies {
     implementation(libs.android.maps.utils)
 
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.maps.testing.robolectric)
+    testImplementation(libs.maps.testing.golden)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.android.compiler)
+
+    androidTestImplementation(libs.maps.testing.golden)
+    androidTestImplementation(libs.maps.testing.visual)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.core.ktx)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.android.compiler)
 }
 
 secrets {
@@ -143,4 +181,18 @@ secrets {
     // A properties file containing default secret values. This file can be
     // checked in version control.
     defaultPropertiesFileName = "local.defaults.properties"
+}
+
+// AGP 9 gives host (unit) tests their own manifest placeholders, so tests that merge the app
+// manifest (isIncludeAndroidResources) need the API keys the secrets plugin sets on the variant.
+androidComponents {
+    onVariants { variant ->
+        (variant as? com.android.build.api.variant.HasHostTests)?.hostTests?.values?.forEach { hostTest ->
+            hostTest.manifestPlaceholders.putAll(variant.manifestPlaceholders)
+        }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    System.getProperty("maps.golden.record")?.let { systemProperty("maps.golden.record", it) }
 }

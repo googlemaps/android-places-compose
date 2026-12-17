@@ -30,16 +30,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.libraries.places.compose.demo.R
 import com.google.maps.android.compose.AdvancedMarker
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
 
@@ -62,6 +66,11 @@ fun GoogleMapContainer(
     cameraPositionState: CameraPositionState = rememberCameraPositionState(),
     onMapClick: (LatLng) -> Unit = {},
     onMapCloseClick: (() -> Unit)? = null,
+    mapTestTag: String = "google_map",
+    mapProperties: MapProperties = MapProperties(),
+    overlayContent:
+    @Composable @GoogleMapComposable
+    () -> Unit = {},
 ) {
     val mapId = stringResource(id = R.string.map_id)
 
@@ -91,17 +100,26 @@ fun GoogleMapContainer(
 
                 LaunchedEffect(markerLatLng) {
                     markerState.position = markerLatLng
-                    cameraPositionState.animate(
-                        CameraUpdateFactory.newLatLngZoom(
-                            markerLatLng,
-                            15f,
-                        ),
-                        1500,
-                    )
+                    try {
+                        cameraPositionState.animate(
+                            CameraUpdateFactory.newLatLngZoom(
+                                markerLatLng,
+                                15f,
+                            ),
+                            1500,
+                        )
+                    } catch (_: Exception) {
+                        cameraPositionState.position = CameraPosition.fromLatLngZoom(markerLatLng, 15f)
+                    }
                 }
 
                 GoogleMap(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .testTag(mapTestTag),
                     cameraPositionState = cameraPositionState,
+                    properties = mapProperties,
                     onMapClick = onMapClick,
                     googleMapOptionsFactory = {
                         GoogleMapOptions().mapId(mapId)
@@ -112,6 +130,7 @@ fun GoogleMapContainer(
                         title = markerTitle,
                         snippet = markerSnippet,
                     )
+                    overlayContent()
                 }
             }
         }

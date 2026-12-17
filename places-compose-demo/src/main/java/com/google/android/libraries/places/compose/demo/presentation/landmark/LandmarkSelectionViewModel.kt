@@ -14,9 +14,6 @@
 package com.google.android.libraries.places.compose.demo.presentation.landmark
 
 import android.annotation.SuppressLint
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.maps.model.LatLng
@@ -32,7 +29,6 @@ import com.google.android.libraries.places.compose.demo.presentation.ViewModelEv
 import com.google.android.libraries.places.compose.demo.presentation.landmark.addresshandlers.DisplayAddress
 import com.google.android.libraries.places.compose.demo.presentation.landmark.addresshandlers.toDisplayAddress
 import com.google.android.libraries.places.compose.demo.presentation.landmark.addresshandlers.us.UsDisplayAddress
-import com.google.maps.android.compose.MarkerState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -54,7 +50,10 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
-data class LandmarkMarker(val landmark: NearbyObject.NearbyLandmark, val marker: MarkerState, val latLng: LatLng)
+/**
+ * Immutable UI model representing a nearby landmark pin to be rendered on the map.
+ */
+data class LandmarkPinUiModel(val landmark: NearbyObject.NearbyLandmark, val latLng: LatLng)
 
 /**
  * ViewModel for the landmark selection screen.
@@ -69,7 +68,6 @@ class LandmarkSelectionViewModel
     private val geocoderRepository: GeocoderRepository,
     private val placesRepository: PlaceRepository,
 ) : ViewModel() {
-    private var selectedNearbyObject by mutableStateOf<NearbyObject?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val location = mergedLocationRepository.location.map { it.latLng }.stateIn(
@@ -156,15 +154,14 @@ class LandmarkSelectionViewModel
         }
     }
 
-    val landmarkMarkers: StateFlow<List<LandmarkMarker>> = nearbyObjectsWithLatLngs.map { list ->
+    val landmarkMarkers: StateFlow<List<LandmarkPinUiModel>> = nearbyObjectsWithLatLngs.map { list ->
         list.filter {
             it.first is NearbyObject.NearbyLandmark
         }.mapNotNull { (nearbyObject, place) ->
             place.location?.let { latLng ->
-                LandmarkMarker(
+                LandmarkPinUiModel(
                     landmark = nearbyObject as NearbyObject.NearbyLandmark,
                     latLng = latLng,
-                    marker = MarkerState(position = latLng),
                 )
             }
         }
@@ -190,17 +187,13 @@ class LandmarkSelectionViewModel
                 mergedLocationRepository.setMockLocation(event.location)
             }
 
-            is LandmarkSelectionEvent.OnNearbyObjectSelected -> {
-                selectedNearbyObject = event.nearbyObject
-            }
+            is LandmarkSelectionEvent.OnNearbyObjectSelected -> Unit
 
             is LandmarkSelectionEvent.OnAddressChanged -> {
                 _displayAddress.value = event.address
             }
 
-            LandmarkSelectionEvent.OnCloseAddressDisplayClicked -> {
-                selectedNearbyObject = null
-            }
+            LandmarkSelectionEvent.OnCloseAddressDisplayClicked -> Unit
         }
     }
 }

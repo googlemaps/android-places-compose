@@ -6,6 +6,7 @@ import androidx.annotation.RequiresPermission
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -23,21 +24,31 @@ data class CompositeLocation(
 )
 
 /**
- * A repository class that allows switching between the actual device location and a mock location.
+ * A repository interface that allows switching between the actual device location and a mock location.
  */
-class MergedLocationRepository
+interface MergedLocationRepository {
+    val location: Flow<CompositeLocation>
+    fun nextMockLocation(): String
+    fun useSystemLocation()
+    fun setMockLocation(latLng: LatLng)
+}
+
+/**
+ * Default [MergedLocationRepository] combining device [LocationRepository] and preset [MockLocationRepository].
+ */
+class DefaultMergedLocationRepository
 @Inject
 constructor(
     private val locationRepository: LocationRepository,
     private val mockLocationRepository: MockLocationRepository,
     scope: CoroutineScope,
-) {
+) : MergedLocationRepository {
     private val _useMockLocation = MutableStateFlow(true)
 
     @SuppressLint("MissingPermission")
     @ExperimentalCoroutinesApi
     @RequiresPermission(allOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
-    val location = _useMockLocation.flatMapLatest { useMockLocation ->
+    override val location = _useMockLocation.flatMapLatest { useMockLocation ->
         if (useMockLocation) {
             mockLocationRepository.location.map {
                 CompositeLocation(
@@ -67,7 +78,7 @@ constructor(
      * If we are already sending the mock location, advance to the next mock location, otherwise
      * switch to presenting the mock location.
      */
-    fun nextMockLocation(): String = if (_useMockLocation.value) {
+    override fun nextMockLocation(): String = if (_useMockLocation.value) {
         mockLocationRepository.nextMockLocation().first
     } else {
         _useMockLocation.value = true
@@ -76,12 +87,12 @@ constructor(
 
     @ExperimentalCoroutinesApi
     @RequiresPermission(allOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
-    fun useSystemLocation() {
+    override fun useSystemLocation() {
         _useMockLocation.value = false
         locationRepository.updateLocation()
     }
 
-    fun setMockLocation(latLng: LatLng) {
+    override fun setMockLocation(latLng: LatLng) {
         mockLocationRepository.setMockLocation(latLng)
         _useMockLocation.value = true
     }
