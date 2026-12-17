@@ -61,7 +61,9 @@ class CommonViewModel
 
     private val geocoderResult = location
         .filter { location ->
-            lastGeocodedLocation == null || lastGeocodedLocation?.sphericalDistance(location.latLng)!! > 50
+            // Skip stateIn's default CompositeLocation() sentinel at (0.0, 0.0) before the repository emits.
+            location.latLng != LatLng(0.0, 0.0) &&
+                (lastGeocodedLocation == null || lastGeocodedLocation?.sphericalDistance(location.latLng)!! > 50)
         }.mapNotNull { location ->
             lastGeocodedLocation = location.latLng
             geocoderRepository.reverseGeocode(location.latLng, includeAddressDescriptors = true)
