@@ -30,27 +30,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.libraries.places.compose.demo.R
 import com.google.maps.android.compose.AdvancedMarker
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
+import kotlinx.coroutines.CancellationException
 
 /**
  * A composable function that displays a Google Map with a marker at the location if provided.
  *
  * @param modifier The modifier to be applied to the container.
+ * @param header A composable function that displays a header for the card.
  * @param markerLatLng The [LatLng] object representing the location to display.
  * @param markerTitle The title of the marker.
  * @param markerSnippet The snippet of the marker.
- * @param header A composable function that displays a header for the card.
+ * @param cameraPositionState State holder for the map camera position.
+ * @param onMapClick Callback invoked when the user taps the map.
+ * @param onMapCloseClick Optional callback for closing the map container via the header icon.
+ * @param mapTestTag Compose test tag applied to the underlying [GoogleMap].
+ * @param mapProperties Properties passed directly to [GoogleMap].
+ * @param overlayContent Additional map overlays composed inside [GoogleMap].
  */
 @Composable
 fun GoogleMapContainer(
@@ -59,9 +70,18 @@ fun GoogleMapContainer(
     markerLatLng: LatLng? = null,
     markerTitle: String? = null,
     markerSnippet: String? = null,
-    cameraPositionState: CameraPositionState = rememberCameraPositionState(),
+    cameraPositionState: CameraPositionState = rememberCameraPositionState {
+        if (markerLatLng != null) {
+            position = CameraPosition.fromLatLngZoom(markerLatLng, 15f)
+        }
+    },
     onMapClick: (LatLng) -> Unit = {},
     onMapCloseClick: (() -> Unit)? = null,
+    mapTestTag: String = "google_map",
+    mapProperties: MapProperties = MapProperties(),
+    overlayContent:
+    @Composable @GoogleMapComposable
+    () -> Unit = {},
 ) {
     val mapId = stringResource(id = R.string.map_id)
 
@@ -91,17 +111,28 @@ fun GoogleMapContainer(
 
                 LaunchedEffect(markerLatLng) {
                     markerState.position = markerLatLng
-                    cameraPositionState.animate(
-                        CameraUpdateFactory.newLatLngZoom(
-                            markerLatLng,
-                            15f,
-                        ),
-                        1500,
-                    )
+                    try {
+                        cameraPositionState.animate(
+                            CameraUpdateFactory.newLatLngZoom(
+                                markerLatLng,
+                                15f,
+                            ),
+                            1500,
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        cameraPositionState.position = CameraPosition.fromLatLngZoom(markerLatLng, 15f)
+                    }
                 }
 
                 GoogleMap(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .testTag(mapTestTag),
                     cameraPositionState = cameraPositionState,
+                    properties = mapProperties,
                     onMapClick = onMapClick,
                     googleMapOptionsFactory = {
                         GoogleMapOptions().mapId(mapId)
@@ -112,6 +143,7 @@ fun GoogleMapContainer(
                         title = markerTitle,
                         snippet = markerSnippet,
                     )
+                    overlayContent()
                 }
             }
         }
