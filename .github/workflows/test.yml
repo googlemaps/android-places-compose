@@ -71,6 +71,17 @@ jobs:
         echo "Total coverage $COVERAGE_OVERALL"
         echo "Changed Files coverage $COVERAGE_CHANGED_FILES"
 
+    - name: Upload golden diff artifacts
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: golden-failure-diffs
+        path: |
+          places-compose-demo/build/reports/golden-diffs/*.png
+          places-compose-demo/src/test/resources/goldens/*_diff.png
+          places-compose-demo/src/test/resources/goldens/*_actual.png
+        if-no-files-found: ignore
+
     - name: Upload test reports
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
