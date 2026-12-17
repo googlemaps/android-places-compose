@@ -22,13 +22,24 @@ import kotlinx.coroutines.withContext
 
 /**
  * Repository for managing places data.
+ */
+interface PlaceRepository {
+    /** Fetches location coordinates for [placeId] and returns `(placeId, Place)`. */
+    suspend fun getPlaceLatLng(placeId: String): Pair<String, Place>
+
+    /** Fetches address details for [placeId]. */
+    suspend fun getPlaceAddress(placeId: String): Place
+}
+
+/**
+ * Default [PlaceRepository] backed by the Places SDK [PlacesClient].
  *
  * @param placesClient The client for interacting with the Places API.
  */
-class PlaceRepository(private val placesClient: PlacesClient) {
+class DefaultPlaceRepository(private val placesClient: PlacesClient) : PlaceRepository {
     private val placesIdsWithLocations = mutableStateMapOf<String, Place>()
 
-    suspend fun getPlaceLatLng(placeId: String): Pair<String, Place> = withContext(Dispatchers.Main) {
+    override suspend fun getPlaceLatLng(placeId: String): Pair<String, Place> = withContext(Dispatchers.Main) {
         placeId to placesIdsWithLocations.getOrElse(placeId) {
             withContext(Dispatchers.IO) {
                 placesClient.awaitFetchPlace(
@@ -45,7 +56,7 @@ class PlaceRepository(private val placesClient: PlacesClient) {
 
     private val placesIdsWithAddresses = mutableStateMapOf<String, Place>()
 
-    suspend fun getPlaceAddress(placeId: String): Place {
+    override suspend fun getPlaceAddress(placeId: String): Place {
         val placeFields = listOf(
             Place.Field.ID,
             Place.Field.ADDRESS_COMPONENTS,

@@ -21,14 +21,10 @@ import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.libraries.places.compose.autocomplete.models.NearbyObject
 import com.google.android.libraries.places.compose.autocomplete.models.geocoder.ReverseGeocodingResponse
 import com.google.gson.FieldNamingPolicy
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -40,19 +36,25 @@ inline fun buildUrl(baseUrl: String, block: Uri.Builder.() -> Unit): String {
 }
 
 /**
- * A repository class that handles fetching address descriptors.
+ * A repository interface for reverse-geocoding coordinates and fetching address descriptors.
+ */
+interface GeocoderRepository {
+    /** Reverse-geocodes [latLng], optionally including address descriptors, or returns null on failure. */
+    suspend fun reverseGeocode(latLng: LatLng, includeAddressDescriptors: Boolean = true): ReverseGeocodingResponse?
+}
+
+/**
+ * Default [GeocoderRepository] backed by Volley HTTP requests to the Geocoding API.
  *
  * @param context The application context.
  */
-class GeocoderRepository(private val context: Context, private val apiKeyProvider: ApiKeyProvider) {
+class DefaultGeocoderRepository(private val context: Context, private val apiKeyProvider: ApiKeyProvider) :
+    GeocoderRepository {
     private val requestQueue by lazy { Volley.newRequestQueue(context.applicationContext) }
 
     private val gson: Gson = GsonBuilder()
         .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
         .create()
-
-    private val _nearbyObjects = MutableStateFlow<List<NearbyObject>>(emptyList())
-    val nearbyObjects: StateFlow<List<NearbyObject>> = _nearbyObjects.asStateFlow()
 
     private fun buildRequestUrl(latLng: LatLng, includeAddressDescriptors: Boolean = true): String =
         buildUrl(BASE_URL) {
@@ -63,7 +65,10 @@ class GeocoderRepository(private val context: Context, private val apiKeyProvide
             }
         }
 
-    suspend fun reverseGeocode(latLng: LatLng, includeAddressDescriptors: Boolean = true): ReverseGeocodingResponse? {
+    override suspend fun reverseGeocode(
+        latLng: LatLng,
+        includeAddressDescriptors: Boolean,
+    ): ReverseGeocodingResponse? {
         val url = buildRequestUrl(latLng, includeAddressDescriptors)
 
         return try {
