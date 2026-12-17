@@ -63,7 +63,11 @@ fun GoogleMapContainer(
     markerLatLng: LatLng? = null,
     markerTitle: String? = null,
     markerSnippet: String? = null,
-    cameraPositionState: CameraPositionState = rememberCameraPositionState(),
+    cameraPositionState: CameraPositionState = rememberCameraPositionState {
+        if (markerLatLng != null) {
+            position = CameraPosition.fromLatLngZoom(markerLatLng, 15f)
+        }
+    },
     onMapClick: (LatLng) -> Unit = {},
     onMapCloseClick: (() -> Unit)? = null,
     mapTestTag: String = "google_map",

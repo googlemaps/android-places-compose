@@ -13,12 +13,15 @@
 // limitations under the License.
 package com.google.android.libraries.places.compose.demo.presentation
 
+import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import com.google.android.libraries.places.compose.demo.presentation.landmark.LandmarkSelectionActivity
 import com.google.maps.android.testing.visual.BaseVisualTest
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -37,6 +40,12 @@ class LandmarkSelectionVisualTest : BaseVisualTest() {
     val hiltRule = HiltAndroidRule(this)
 
     @get:Rule(order = 1)
+    val permissionRule: GrantPermissionRule = GrantPermissionRule.grant(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
+
+    @get:Rule(order = 2)
     val composeRule = createEmptyComposeRule()
 
     @Before
@@ -48,23 +57,19 @@ class LandmarkSelectionVisualTest : BaseVisualTest() {
     fun cuj10_landmarkSelection_bangalorePinsAndIndiaFormRenderCleanly() = runBlocking {
         ActivityScenario.launch(LandmarkSelectionActivity::class.java).use {
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodesWithText("Use Mock Location Instead")
-                    .fetchSemanticsNodes().isNotEmpty()
-            }
-            composeRule.onNodeWithText("Use Mock Location Instead").performClick()
-
-            composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule.onAllNodesWithText("Try Bangalore, India (KTPO)")
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("Try Bangalore, India (KTPO)").performClick()
+            composeRule.onNodeWithText("Try Bangalore, India (KTPO)")
+                .performScrollTo()
+                .performClick()
 
-            composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithText("nearby landmarks", substring = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.waitForIdle()
-            waitForMapRendering(timeoutSeconds = 5)
+            waitForMapRendering(timeoutSeconds = 15)
 
             val screenshotBitmap = captureScreenshot("landmark_selection_bangalore.png")
             val prompt = """

@@ -167,6 +167,7 @@ dependencies {
 
     androidTestImplementation(libs.maps.testing.golden)
     androidTestImplementation(libs.maps.testing.visual)
+    androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.core.ktx)
     androidTestImplementation(libs.hilt.android.testing)

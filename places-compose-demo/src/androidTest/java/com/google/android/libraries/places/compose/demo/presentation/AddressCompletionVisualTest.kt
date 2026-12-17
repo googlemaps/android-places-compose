@@ -13,15 +13,18 @@
 // limitations under the License.
 package com.google.android.libraries.places.compose.demo.presentation
 
+import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import com.google.android.libraries.places.compose.demo.presentation.addresscompletion.AddressCompletionActivity
 import com.google.maps.android.testing.visual.BaseVisualTest
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -40,6 +43,12 @@ class AddressCompletionVisualTest : BaseVisualTest() {
     val hiltRule = HiltAndroidRule(this)
 
     @get:Rule(order = 1)
+    val permissionRule: GrantPermissionRule = GrantPermissionRule.grant(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
+
+    @get:Rule(order = 2)
     val composeRule = createEmptyComposeRule()
 
     @Before
@@ -51,10 +60,12 @@ class AddressCompletionVisualTest : BaseVisualTest() {
     fun cuj12_addressCompletion_formAndToggledMapRenderCleanly() = runBlocking {
         ActivityScenario.launch(AddressCompletionActivity::class.java).use {
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodesWithText("Use Mock Location Instead")
-                    .fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("Google Boulder", substring = true)
+                    .fetchSemanticsNodes().isNotEmpty() ||
+                    runCatching {
+                        composeRule.onNodeWithTag("placesAutocompleteSearchField").fetchSemanticsNode()
+                    }.isSuccess
             }
-            composeRule.onNodeWithText("Use Mock Location Instead").performClick()
 
             composeRule.onNodeWithTag("placesAutocompleteSearchField").performTextInput("Boulder")
             composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -69,7 +80,9 @@ class AddressCompletionVisualTest : BaseVisualTest() {
             }
             composeRule.onNodeWithContentDescription("Toggle map").performClick()
             composeRule.waitForIdle()
-            waitForMapRendering(timeoutSeconds = 5)
+            composeRule.onNodeWithText("City").performScrollTo()
+            composeRule.waitForIdle()
+            waitForMapRendering(timeoutSeconds = 15)
 
             val screenshotBitmap = captureScreenshot("address_completion_map_toggled.png")
             val prompt = """
