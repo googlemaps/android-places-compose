@@ -19,16 +19,27 @@ import android.widget.Toast
 import com.google.android.libraries.places.compose.demo.BuildConfig
 
 /**
- * Provides the Google Maps API key from the AndroidManifest.xml file.
+ * Provides the Google Maps and Places API keys for the demo application.
+ */
+interface ApiKeyProvider {
+    /** API key configured for the Maps SDK. */
+    val mapsApiKey: String
+
+    /** API key configured for the Places SDK. */
+    val placesApiKey: String
+}
+
+/**
+ * Default [ApiKeyProvider] reading the Maps key from `AndroidManifest.xml` and Places key from [BuildConfig].
  *
  * @param context The application context.
  */
-class ApiKeyProvider(private val context: Context) {
-    val mapsApiKey: String by lazy {
+class DefaultApiKeyProvider(private val context: Context) : ApiKeyProvider {
+    override val mapsApiKey: String by lazy {
         getMapsApiKeyFromManifest()
     }
 
-    val placesApiKey: String = BuildConfig.PLACES_API_KEY
+    override val placesApiKey: String = BuildConfig.PLACES_API_KEY
 
     private fun getMapsApiKeyFromManifest(): String {
         val mapsApiKey =
