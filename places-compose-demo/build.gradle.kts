@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.powerassert.gradle.PowerAssertCompilationFilter
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -48,7 +49,17 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.google.android.libraries.places.compose.demo.HiltTestRunner"
+        val secretsFile = rootProject.file("secrets.properties")
+        if (secretsFile.exists()) {
+            val props = Properties().apply {
+                secretsFile.inputStream().use { load(it) }
+            }
+            val geminiKey = props.getProperty("GEMINI_API_KEY")
+            if (!geminiKey.isNullOrBlank() && geminiKey != "YOUR_GEMINI_API_KEY") {
+                testInstrumentationRunnerArguments["GEMINI_API_KEY"] = geminiKey
+            }
+        }
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -152,6 +163,13 @@ dependencies {
     testImplementation(libs.androidx.ui.test.junit4)
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.android.compiler)
+
+    androidTestImplementation(libs.maps.testing.visual)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.core.ktx)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.android.compiler)
 }
 
 secrets {
