@@ -13,20 +13,11 @@
 // limitations under the License.
 package com.google.android.libraries.places.compose.demo.presentation.landmark
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,30 +25,25 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.PinConfig
 import com.google.android.libraries.places.compose.demo.R
-import com.google.android.libraries.places.compose.demo.ui.theme.AndroidPlacesComposeDemoTheme
 import com.google.maps.android.compose.AdvancedMarker
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.MarkerState
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun NearbyLandmarksMap(
@@ -67,14 +53,25 @@ fun NearbyLandmarksMap(
     onMapClick: (LatLng) -> Unit = {},
     selectedPlaceId: String?,
     onLandmarkSelected: (String?) -> Unit,
-    landmarkMarkers: List<LandmarkMarker>,
+    landmarkMarkers: List<LandmarkPinUiModel>,
+    mapTestTag: String = "google_map",
+    mapProperties: MapProperties = MapProperties(),
+    overlayContent:
+    @Composable @GoogleMapComposable
+    () -> Unit = {},
 ) {
     val mapId = stringResource(id = R.string.map_id)
 
-    var showAsMarkers by remember { mutableStateOf(true) }
+    var showAsMarkers by remember { mutableStateOf(shouldRenderLandmarkPins(cameraPositionState.position.zoom)) }
 
     LaunchedEffect(cameraPositionState.position.zoom) {
-        showAsMarkers = cameraPositionState.position.zoom < 17f
+        showAsMarkers = shouldRenderLandmarkPins(cameraPositionState.position.zoom)
+    }
+
+    val markerStates = remember(landmarkMarkers) {
+        landmarkMarkers.associate { pin ->
+            pin.landmark.placeId to MarkerState(position = pin.latLng)
+        }
     }
 
     val droppedPinPinConfig = with(PinConfig.builder()) {
@@ -96,8 +93,11 @@ fun NearbyLandmarksMap(
             .padding(16.dp),
     ) {
         GoogleMap(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(mapTestTag),
             cameraPositionState = cameraPositionState,
+            properties = mapProperties,
             onMapClick = onMapClick,
             googleMapOptionsFactory = {
                 GoogleMapOptions().mapId(mapId)
@@ -109,33 +109,35 @@ fun NearbyLandmarksMap(
             )
             key(landmarkMarkers) {
                 if (showAsMarkers) {
-                    landmarkMarkers.forEach { landmarkMarker ->
-                        val (pinConfig, zIndex) = if (landmarkMarker.landmark.placeId == selectedPlaceId) {
+                    landmarkMarkers.forEach { landmarkPin ->
+                        val markerState = markerStates.getValue(landmarkPin.landmark.placeId)
+                        val (pinConfig, zIndex) = if (landmarkPin.landmark.placeId == selectedPlaceId) {
                             selectedPinPinConfig to 5f
                         } else {
                             droppedPinPinConfig to 1f
                         }
 
                         AdvancedMarker(
-                            state = landmarkMarker.marker,
-                            title = landmarkMarker.landmark.name,
-                            snippet = landmarkMarker.landmark.spatialRelationship(),
+                            state = markerState,
+                            title = landmarkPin.landmark.name,
+                            snippet = landmarkPin.landmark.spatialRelationship(),
                             zIndex = zIndex,
                             pinConfig = pinConfig,
                             onClick = {
-                                onLandmarkSelected(landmarkMarker.landmark.placeId)
+                                onLandmarkSelected(landmarkPin.landmark.placeId)
                                 false
                             },
                         )
                     }
                 } else {
-                    landmarkMarkers.forEach { landmarkMarker ->
-                        val nearbyObject = landmarkMarker.landmark
-                        val placeId = landmarkMarker.landmark.placeId
+                    landmarkMarkers.forEach { landmarkPin ->
+                        val nearbyObject = landmarkPin.landmark
+                        val placeId = nearbyObject.placeId
+                        val markerState = markerStates.getValue(placeId)
 
                         if (placeId == selectedPlaceId) {
                             MarkerComposable(
-                                state = landmarkMarker.marker,
+                                state = markerState,
                                 zIndex = 5f,
                                 onClick = {
                                     onLandmarkSelected(placeId)
@@ -151,7 +153,7 @@ fun NearbyLandmarksMap(
                             }
                         } else {
                             MarkerComposable(
-                                state = landmarkMarker.marker,
+                                state = markerState,
                                 zIndex = 1f,
                                 onClick = {
                                     onLandmarkSelected(placeId)
@@ -164,126 +166,30 @@ fun NearbyLandmarksMap(
                     }
                 }
             }
+            overlayContent()
         }
 
-        LaunchedEffect(selectedPlaceId, landmarkMarkers) {
-            landmarkMarkers.forEach { landmarkMarker ->
-                if (landmarkMarker.landmark.placeId == selectedPlaceId) {
-                    cameraPositionState.animate(
-                        update = CameraUpdateFactory.newLatLng(landmarkMarker.marker.position),
-                    )
-                    landmarkMarker.marker.showInfoWindow()
+        LaunchedEffect(selectedPlaceId, markerStates) {
+            landmarkMarkers.forEach { landmarkPin ->
+                val markerState = markerStates[landmarkPin.landmark.placeId] ?: return@forEach
+                if (landmarkPin.landmark.placeId == selectedPlaceId) {
+                    try {
+                        cameraPositionState.animate(
+                            update = CameraUpdateFactory.newLatLng(markerState.position),
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        cameraPositionState.position = CameraPosition.fromLatLngZoom(
+                            markerState.position,
+                            cameraPositionState.position.zoom,
+                        )
+                    }
+                    markerState.showInfoWindow()
                 } else {
-                    landmarkMarker.marker.hideInfoWindow()
+                    markerState.hideInfoWindow()
                 }
             }
         }
-    }
-}
-
-// TODO: better outline for the landmark marker
-@Composable
-fun LandmarkMarker(
-    label: String,
-    textColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
-    borderColor: Color = MaterialTheme.colorScheme.primary,
-    backgroundColor: Color = MaterialTheme.colorScheme.secondaryContainer,
-) {
-    val dipSize = 16.dp
-    val dipHeight = 12.dp
-    val cornerRadius = 14.dp // Adjust corner radius as needed
-    val density = LocalDensity.current
-
-    val borderShape = GenericShape { size, _ ->
-        with(density) {
-            reset()
-
-            addRoundRect(
-                roundRect = androidx.compose.ui.geometry.RoundRect(
-                    rect = Rect(
-                        offset = Offset(
-                            x = 0f,
-                            y = 0f,
-                        ),
-                        size = Size(
-                            width = size.width,
-                            height = size.height,
-                        ),
-                    ),
-                    topLeft = CornerRadius(cornerRadius.toPx()),
-                    topRight = CornerRadius(cornerRadius.toPx()),
-                    bottomRight = CornerRadius(cornerRadius.toPx()), // No corner radius at the dip
-                    bottomLeft = CornerRadius(cornerRadius.toPx()), // No corner radius at the dip
-                ),
-            )
-
-            moveTo(size.width / 2f, size.height + dipHeight.toPx())
-            lineTo(size.width / 2f + (dipSize.toPx() / 2), size.height)
-            lineTo(size.width / 2f - (dipSize.toPx() / 2), size.height)
-        }
-    }
-
-    Row(
-        modifier = Modifier
-            .padding(bottom = 12.dp)
-            .border(
-                width = 1.dp,
-                color = borderColor,
-                shape = borderShape,
-            )
-            .background(
-                color = backgroundColor,
-                shape = borderShape,
-            )
-            .padding(
-                top = 2.dp,
-                bottom = 2.dp,
-                end = 6.dp,
-                start = 2.dp,
-            ), // Add padding around the text
-
-    ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .background(
-                    shape = CircleShape,
-                    color = borderColor,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                modifier = Modifier.size(16.dp),
-                painter = painterResource(id = R.drawable.outline_pin_drop_24),
-                contentDescription = null,
-                tint = backgroundColor,
-            )
-        }
-        Text(
-            modifier = Modifier.padding(start = 4.dp),
-            text = label,
-            color = textColor,
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun LandmarkMarkerPreview() {
-    AndroidPlacesComposeDemoTheme {
-        LandmarkMarker(label = "Landmark")
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun LandmarkMarkerSelectedPreview() {
-    AndroidPlacesComposeDemoTheme {
-        LandmarkMarker(
-            label = "Landmark",
-            textColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            borderColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
-        )
     }
 }

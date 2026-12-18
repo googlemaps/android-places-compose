@@ -52,6 +52,8 @@ import com.google.android.libraries.places.compose.autocomplete.models.NearbyObj
 import com.google.android.libraries.places.compose.demo.R
 import com.google.android.libraries.places.compose.demo.presentation.landmark.addresshandlers.DisplayAddress
 import com.google.android.libraries.places.compose.demo.presentation.landmark.components.AddressDisplay
+import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 
@@ -60,7 +62,7 @@ fun LandmarkSelectionContent(
     userLocation: LatLng,
     userMarker: MarkerState,
     nearbyObjectsWithLocations: List<Pair<NearbyObject, Place>>,
-    landmarkMarkers: List<LandmarkMarker>,
+    landmarkMarkers: List<LandmarkPinUiModel>,
     address: DisplayAddress?,
     showMap: Boolean,
     onMapClicked: (LatLng) -> Unit,
@@ -68,6 +70,11 @@ fun LandmarkSelectionContent(
     isLoading: Boolean = false,
     onAddressChanged: ((DisplayAddress) -> Unit)? = null,
     onConfirmAddress: (() -> Unit)? = null,
+    mapTestTag: String = "google_map",
+    mapProperties: MapProperties = MapProperties(),
+    overlayContent:
+    @Composable @GoogleMapComposable
+    () -> Unit = {},
 ) {
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(userLocation, 15f)
@@ -105,6 +112,9 @@ fun LandmarkSelectionContent(
                     selectedPlaceId = it
                 },
                 landmarkMarkers = landmarkMarkers,
+                mapTestTag = mapTestTag,
+                mapProperties = mapProperties,
+                overlayContent = overlayContent,
             )
             Text(
                 text = stringResource(R.string.map_tap_instruction),
