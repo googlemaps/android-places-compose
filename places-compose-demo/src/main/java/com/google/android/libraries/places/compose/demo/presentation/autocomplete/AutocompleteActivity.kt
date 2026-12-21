@@ -74,18 +74,14 @@ class AutocompleteActivity : ComponentActivity() {
                     onQueryChanged = { query ->
                         autocompleteViewModel.onEvent(
                             AutocompleteEvent.OnQueryChanged(query) {
-                                autocompleteViewModel.onEvent(
-                                    AutocompleteEvent.OnQueryChanged(query) {
-                                        locationBias = CircularBounds.newInstance(
-                                            /* center = */
-                                            commonViewState.location,
-                                            /* radius = */
-                                            1000.meters.value,
-                                        )
-                                        origin = commonViewState.location
-                                        countries = listOf(commonViewState.countryCode)
-                                    },
+                                locationBias = CircularBounds.newInstance(
+                                    /* center = */
+                                    commonViewState.location,
+                                    /* radius = */
+                                    1000.meters.value,
                                 )
+                                origin = commonViewState.location
+                                countries = listOf(commonViewState.countryCode)
                             },
                         )
                     },

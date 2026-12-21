@@ -18,6 +18,9 @@ powerAssert {
         "kotlin.test.assertEquals",
         "kotlin.test.assertNull",
         "kotlin.test.assertNotNull",
+        "com.google.maps.android.robolectric.powerassert.assertGeo",
+        "com.google.maps.android.robolectric.powerassert.assertMap",
+        "com.google.maps.android.robolectric.powerassert.assertMarker",
     )
     compilationFilter = PowerAssertCompilationFilter.TESTS
 }
@@ -48,6 +51,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
         }
     }
 
@@ -133,6 +143,15 @@ dependencies {
     implementation(libs.android.maps.utils)
 
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.maps.testing.robolectric)
+    testImplementation(libs.maps.testing.golden)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.android.compiler)
 }
 
 secrets {
@@ -143,4 +162,20 @@ secrets {
     // A properties file containing default secret values. This file can be
     // checked in version control.
     defaultPropertiesFileName = "local.defaults.properties"
+}
+
+// AGP 9 gives host (unit) tests their own manifest placeholders, so tests that merge the app
+// manifest (isIncludeAndroidResources) need the API keys the secrets plugin sets on the variant.
+androidComponents {
+    onVariants { variant ->
+        (variant as? com.android.build.api.variant.HasHostTests)?.hostTests?.values?.forEach { hostTest ->
+            hostTest.manifestPlaceholders.putAll(variant.manifestPlaceholders)
+        }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    providers.systemProperty("maps.golden.record").orNull?.let {
+        systemProperty("maps.golden.record", it)
+    }
 }

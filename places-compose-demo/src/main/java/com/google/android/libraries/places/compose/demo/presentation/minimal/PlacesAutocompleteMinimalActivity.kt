@@ -54,8 +54,8 @@ import com.google.android.libraries.places.compose.autocomplete.data.meters
 import com.google.android.libraries.places.compose.autocomplete.models.toPlaceDetails
 import com.google.android.libraries.places.compose.demo.BuildConfig
 import com.google.android.libraries.places.compose.demo.R
-import com.google.android.libraries.places.compose.demo.data.repositories.ApiKeyProvider
-import com.google.android.libraries.places.compose.demo.data.repositories.GeocoderRepository
+import com.google.android.libraries.places.compose.demo.data.repositories.DefaultApiKeyProvider
+import com.google.android.libraries.places.compose.demo.data.repositories.DefaultGeocoderRepository
 import com.google.android.libraries.places.compose.demo.data.repositories.LocationRepository
 import com.google.android.libraries.places.compose.demo.presentation.landmark.GetLocationPermission
 import com.google.android.libraries.places.compose.demo.ui.theme.AndroidPlacesComposeDemoTheme
@@ -87,8 +87,8 @@ class PlacesAutocompleteMinimalActivity : ComponentActivity() {
 
         // These should normally be injected by DI and held in a view model
         val locationRepository = LocationRepository(this, GlobalScope)
-        val apiKeyProvider = ApiKeyProvider(this)
-        val geocoder = GeocoderRepository(this, apiKeyProvider)
+        val apiKeyProvider = DefaultApiKeyProvider(this)
+        val geocoder = DefaultGeocoderRepository(this, apiKeyProvider)
 
         val locationFlow = MutableStateFlow<LatLng?>(null)
         val searchTextFlow = MutableStateFlow("")
@@ -220,7 +220,8 @@ class PlacesAutocompleteMinimalActivity : ComponentActivity() {
  * @param offset The distance in meters for the radius of the bounds. Defaults to 1000 meters.
  * @return A RectangularBounds object representing the area around this LatLng.
  */
-private fun LatLng.toRectangularBounds(offset: Meters = 1000.meters): RectangularBounds = RectangularBounds.newInstance(
-    withSphericalOffset(offset.value, -135.0), // SW lat, lng
-    withSphericalOffset(offset.value, 45.0), // NE lat, lng
-)
+internal fun LatLng.toRectangularBounds(offset: Meters = 1000.meters): RectangularBounds =
+    RectangularBounds.newInstance(
+        withSphericalOffset(offset.value, -135.0), // SW lat, lng
+        withSphericalOffset(offset.value, 45.0), // NE lat, lng
+    )
