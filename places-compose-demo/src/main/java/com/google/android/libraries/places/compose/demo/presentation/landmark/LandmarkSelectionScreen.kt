@@ -60,7 +60,7 @@ fun LandmarkSelectionContent(
     userLocation: LatLng,
     userMarker: MarkerState,
     nearbyObjectsWithLocations: List<Pair<NearbyObject, Place>>,
-    landmarkMarkers: List<LandmarkMarker>,
+    landmarkMarkers: List<LandmarkPinUiModel>,
     address: DisplayAddress?,
     showMap: Boolean,
     onMapClicked: (LatLng) -> Unit,
